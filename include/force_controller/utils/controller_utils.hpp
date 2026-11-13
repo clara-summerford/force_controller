@@ -1,6 +1,7 @@
 #pragma once
 #include <tf2_ros/buffer.h>
 #include <deque>
+#include <tf2_kdl/tf2_kdl.hpp>
 #include <geometry_msgs/msg/twist_stamped.hpp>
 #include <geometry_msgs/msg/vector3_stamped.hpp>
 #include <geometry_msgs/msg/wrench_stamped.hpp>
@@ -92,12 +93,21 @@ bool isWrenchInRange(const std::vector<double>& wrench, const double max_force,
                      const double max_torque);
 
 /**
- * @brief Converts a wrench vector to a twist message
+ * @brief Converts a twist vector to a twist message
  * @param twist The twist message
- * @param value The wrench vector
- * @post twist is updated with the wrench vector
+ * @param value The twist vector
+ * @post twist is updated with the twist vector
  */
 void toTwistMsg(geometry_msgs::msg::TwistStamped& twist,
+                const std::vector<double>& value);
+
+
+/**
+ * @brief Converts a wrench vector to a wrench message
+ * @param wrench The wrench message
+ * @param value The wrench vector
+ */
+void toWrenchMsg(geometry_msgs::msg::WrenchStamped& wrench,
                 const std::vector<double>& value);
 
 /**
@@ -159,6 +169,24 @@ bool transformVector(geometry_msgs::msg::Vector3Stamped& vector,
                      const tf2_ros::Buffer& tf_buffer,
                      const std::string& to_frame,
                      const std::string& from_frame);
+
+
+/**
+ * @brief Transforms input vector from the source frame to target frame. Uses tf2 
+ * KDL library to make the transform since there is no direct tf2 transform for 
+ * twists or wrenches. Input wrench stamp is converted to a KDL stamped wrench type, 
+ * then converted back to a standard geometry_msgs wrench stamped. 
+ * 
+ * @param wrench Input wrench stamped
+ * @param tf_buffer 
+ * @param to_frame Desired output frame
+ * @param from_frame Input wrench frame
+ */
+bool transformWrench(geometry_msgs::msg::WrenchStamped& wrench,
+const tf2_ros::Buffer& tf_buffer,
+const std::string& to_frame,
+const std::string& from_frame); 
+
 
 /**
  * @brief Calculates the weight wrench of the end effector

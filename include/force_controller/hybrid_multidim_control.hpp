@@ -272,12 +272,12 @@ private:
   std::weak_ptr<rclcpp::Node> node_ptr_; // for getNode()
   std::shared_ptr<tf2_ros::Buffer> tf_buffer_;
   std::optional<tf2_ros::TransformListener> tf_listener_;
-  // rclcpp::Logger logger_; // for getLogger()
 
 
   rclcpp::Node::SharedPtr node_; // implemenataion TODO
   rclcpp::TimerBase::SharedPtr timer_;
-  rclcpp::Publisher<geometry_msgs::msg::TwistStamped>::SharedPtr twist_pub_;
+  rclcpp::Publisher<geometry_msgs::msg::TwistStamped>::SharedPtr twist_stamped_pub_;
+  rclcpp::Publisher<geometry_msgs::msg::Twist>::SharedPtr twist_pub_;
   rclcpp::Publisher<geometry_msgs::msg::WrenchStamped>::SharedPtr wrench_pub_;
 
   std::chrono::time_point<std::chrono::steady_clock> start_time_;

@@ -26,6 +26,8 @@ find_package(std_msgs REQUIRED)
 find_package(std_srvs REQUIRED)
 find_package(geometry_msgs REQUIRED)
 find_package(tf2_geometry_msgs REQUIRED)
+find_package(tf2_kdl REQUIRED)
+
 
 find_package(moveit_core REQUIRED)
 find_package(moveit_ros_planning REQUIRED)
@@ -40,6 +42,7 @@ set(
   geometry_msgs
   sensor_msgs
   tf2_geometry_msgs
+  tf2_kdl
   moveit_core
   moveit_ros_planning
 )

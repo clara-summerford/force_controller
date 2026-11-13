@@ -165,24 +165,63 @@ double wrenchMagnitude(const geometry_msgs::msg::WrenchStamped& wrench) {
 namespace ft_sensor_utils {
 
 bool transformVector(geometry_msgs::msg::Vector3Stamped& vector,
-                     const tf2_ros::Buffer& tf_buffer,
-                     const std::string& to_frame,
-                     const std::string& from_frame) {
-  //  Get the transformation object
-  geometry_msgs::msg::TransformStamped transform_stamped; /*  */
+						const tf2_ros::Buffer& tf_buffer,
+						const std::string& to_frame,
+						const std::string& from_frame) {
+              
+	//  Get the transformation object
+	geometry_msgs::msg::TransformStamped transform_stamped; 
+
+	try {
+	transform_stamped =
+		tf_buffer.lookupTransform(to_frame, from_frame, tf2::TimePointZero, tf2::durationFromSec(3.0));
+	} catch (tf2::TransformException& ex) {
+	RCLCPP_ERROR(rclcpp::get_logger("ft_sensor_utils"), "FT sensor transform NOT found!");
+	RCLCPP_ERROR(rclcpp::get_logger("ft_sensor_utils"), "%s", ex.what());
+	return false;
+	}
+
+	// Transform the ee_weight from the gravity frame to the ft_sensor_frame
+	tf2::doTransform(vector, vector, transform_stamped);
+	return true;
+}
+
+bool transformWrench(geometry_msgs::msg::WrenchStamped& wrench,
+						const tf2_ros::Buffer& tf_buffer,
+						const std::string& to_frame,
+						const std::string& from_frame) {
+
+	//  Get the transformation object
+	geometry_msgs::msg::TransformStamped transform_stamped; 
+
+	// Convert input geometry_msgs WrenchStamped to KDL wrench
+	tf2::Stamped<KDL::Wrench> stamped_kdl_wrench;
 
   try {
-    transform_stamped =
-        tf_buffer.lookupTransform(to_frame, from_frame, tf2::TimePointZero, tf2::durationFromSec(3.0));
+    tf2::fromMsg(wrench, stamped_kdl_wrench);
   } catch (tf2::TransformException& ex) {
-    RCLCPP_ERROR(rclcpp::get_logger("ft_sensor_utils"), "FT sensor transform NOT found!");
-    RCLCPP_ERROR(rclcpp::get_logger("ft_sensor_utils"), "%s", ex.what());
-    return false;
+		RCLCPP_ERROR(rclcpp::get_logger("ft_sensor_utils"), "wrenchStamped not trasformed to KDL wrench");
+		RCLCPP_ERROR(rclcpp::get_logger("ft_sensor_utils"), "%s", ex.what());
+		return false;
   }
 
-  // Transform the ee_weight from the gravity frame to the ft_sensor_frame
-  tf2::doTransform(vector, vector, transform_stamped);
-  return true;
+	// Find transform
+	try {
+		transform_stamped =
+			tf_buffer.lookupTransform(to_frame, from_frame, tf2::TimePointZero, tf2::durationFromSec(3.0));
+	} catch (tf2::TransformException& ex) {
+		RCLCPP_ERROR(rclcpp::get_logger("ft_sensor_utils"), "FT sensor transform NOT found!");
+		RCLCPP_ERROR(rclcpp::get_logger("ft_sensor_utils"), "%s", ex.what());
+		return false;
+	}
+
+	// Transform the wrench from the FT sensor frame to the EE link frame
+	tf2::doTransform(stamped_kdl_wrench, stamped_kdl_wrench, transform_stamped);
+
+	// Convert KDL wrench back to standard geometry_msgs WrenchStamped
+	wrench = tf2::toMsg(stamped_kdl_wrench);
+
+	return true;
 }
 
 void getEEWeightWrench(geometry_msgs::msg::WrenchStamped& ee_weight_wrench,

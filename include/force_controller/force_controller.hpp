@@ -227,7 +227,7 @@ class ForceController {
     return std::min(std::max(value, min), max);
   }
 
-  geometry_msgs::msg::WrenchStamped cur_wrench_, tare_values_, filtered_wrench_;
+  geometry_msgs::msg::WrenchStamped cur_wrench_, tare_values_;
   geometry_msgs::msg::Wrench avg_tare_wrench_;
   geometry_msgs::msg::TwistStamped twist_;
 
@@ -241,7 +241,8 @@ class ForceController {
   // vars with default init values
   double prev_time_{0.0}, delta_time_{0.0};
 
-  filter_utils::FilterWrenchParams filter_params_;
+  filter_utils::FilterWrenchParams filter_params_; 
+	filter_utils::FilterUtils filter_;  
 
   std::vector<double> target_wrench_, damping_, stiffness_, ee_com_, displacement_;
 
@@ -249,11 +250,11 @@ class ForceController {
 
   std::string ft_sensor_frame_, gravity_frame_, twist_pub_frame_;
 
-  geometry_msgs::msg::Vector3Stamped ee_weight_;
+  geometry_msgs::msg::Vector3Stamped ee_weight_{};
 
   std::unique_ptr<tf2_ros::Buffer> tf_buffer_;
   std::shared_ptr<tf2_ros::TransformListener> tf_listener_;
-  ForceControllerParams force_controller_params_;
+  ForceControllerParams fc_params_;
   rclcpp::Node::SharedPtr node_;
 
   bool tare_computed_{false};
@@ -261,6 +262,10 @@ class ForceController {
   std::deque<geometry_msgs::msg::Wrench> tare_data_;
   std::vector<double> prev_error_signal_, previous_error_{0.0}, integral_{0.0};
   std::chrono::time_point<std::chrono::steady_clock> start_time_;
+
+  rclcpp::Publisher<geometry_msgs::msg::WrenchStamped>::SharedPtr wrench_log_pub_;
+  rclcpp::Publisher<geometry_msgs::msg::WrenchStamped>::SharedPtr wrench_tare_pub_;
+
 
 };
 }  // namespace twist_force_controller

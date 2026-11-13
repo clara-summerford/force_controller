@@ -230,7 +230,9 @@ private:
   rclcpp::Client<std_srvs::srv::Trigger>::SharedPtr servo_client_;
 
 
-  rclcpp::Publisher<geometry_msgs::msg::TwistStamped>::SharedPtr twist_pub_;
+  rclcpp::Publisher<geometry_msgs::msg::Twist>::SharedPtr twist_pub_;
+  rclcpp::Publisher<geometry_msgs::msg::TwistStamped>::SharedPtr twist_log_pub_;
+
   rclcpp::Subscription<geometry_msgs::msg::WrenchStamped>::SharedPtr wrench_sub_;
   rclcpp::Subscription<sensor_msgs::msg::JointState>::SharedPtr joint_state_sub_;
 
@@ -248,7 +250,6 @@ private:
 
 
   double angular_twist_val_{0.2}; // RPY angular twist value
-  double t_; // time difference for nonlinear paths
   rclcpp::Time path_start_time_; // start time for nonlinear paths
 
 

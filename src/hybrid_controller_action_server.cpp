@@ -59,15 +59,13 @@ void HybridControllerActionServer::handle_accepted(
 void HybridControllerActionServer::execute(
     const std::shared_ptr<GoalHandleHybridController> goal_handle)
 {
-	feenableexcept(FE_INVALID | FE_DIVBYZERO | FE_OVERFLOW);
-
     const auto goal = goal_handle->get_goal();
     auto feedback = std::make_shared<HybridController::Feedback>();
     auto result = std::make_shared<HybridController::Result>();
 
     // Check if there is a cancel request
     if (goal_handle->is_canceling()) {
-        goal_handle->canceled(result);   feenableexcept(FE_INVALID | FE_DIVBYZERO | FE_OVERFLOW);
+        goal_handle->canceled(result);
         RCLCPP_INFO(node_->get_logger(), "Goal canceled");
         return;
     }
@@ -75,12 +73,10 @@ void HybridControllerActionServer::execute(
     // Get the parameters from YAML config files and action client
     bool params_result = getParams(goal);
     if (!params_result) {
-
-      RCLCPP_ERROR(node_->get_logger(), "Params not loaded properly.");
-
-      result->success = 0; 
-      goal_handle->abort(result);
-      return;
+		RCLCPP_ERROR(node_->get_logger(), "Params not loaded properly.");
+		result->success = 0; 
+		goal_handle->abort(result);
+		return;
     }
 
     // Create the force controller object
@@ -88,10 +84,10 @@ void HybridControllerActionServer::execute(
 
     // Initialize the force controller
     if (!force_controller_->initialize(force_controller_params_)) {
-      RCLCPP_ERROR(node_->get_logger(), "Failed to initialize force controller.");
-      result->success = 0; 
-      goal_handle->abort(result);
-      return;
+		RCLCPP_ERROR(node_->get_logger(), "Failed to initialize force controller.");
+		result->success = 0; 
+		goal_handle->abort(result);
+		return;
     }
 
 	// Initialize robot model -> needed to check EE pose for stopping conditions
@@ -106,8 +102,13 @@ void HybridControllerActionServer::execute(
                 force_controller_->updateWrench(msg, wrench_data_received_); 
               });
 
-    twist_pub_ = node_->create_publisher<geometry_msgs::msg::TwistStamped>(
+    twist_pub_ = node_->create_publisher<geometry_msgs::msg::Twist>(
               params_.pub_topic, rclcpp::QoS(rclcpp::KeepLast(10)));
+	
+	// Twist logger publisher TEST
+	twist_log_pub_ = node_->create_publisher<geometry_msgs::msg::TwistStamped>(
+			"twist_log_pub", rclcpp::QoS(rclcpp::KeepLast(10)));
+
 
 	// Subscribe to the joint states topic
 	joint_state_sub_ = node_->create_subscription<sensor_msgs::msg::JointState>(
@@ -308,9 +309,6 @@ void HybridControllerActionServer::checkEndEffectorPose() {
 	geometry_msgs::msg::Pose current_pose;
 	tf2::convert(end_effector_state, current_pose);
 
-	// Calculate time elapsed for time-dependent curved paths
-	auto now = node_->now();
-	t_ = (now - path_start_time_).seconds(); 
 
 	double distance_moved;
 	if (isLinear()) {
@@ -409,11 +407,6 @@ void HybridControllerActionServer::setTwistValue(
   std::string dim = params_.dimension;
   std::transform(dim.begin(), dim.end(), dim.begin(), ::tolower);
 
-  // Calculating time interval for twist calculations for non-linear paths
-  const double t_int = distance_delta/twist_val;
-  const double w = twist_val/(2*distance_delta); //2*d so distance_delta = diameter of circle
-  const double period = 2*M_PI/w; //testing
-
 
   // Set the twist value based on the dimension
   if (dim == "x") {
@@ -442,8 +435,8 @@ void HybridControllerActionServer::publishTwist() {
 	// Stop if very close to max force/torque or zero wrench
 	if (!force_controller_->isValidSensorWrench()) {
 		RCLCPP_WARN(node_->get_logger(), "Invalid sensor wrench, close to limits or 0");
-		// stopMotion();
-		// return;
+		stopMotion();
+		return;
 	}
 
 	geometry_msgs::msg::TwistStamped twist;
@@ -473,32 +466,24 @@ void HybridControllerActionServer::publishTwist() {
 	twist.twist = hybrid_multidim_utils::addTwists(
 	twist.twist, force_controller_twist.twist); // Add the twist values
 
+	twist_log_pub_->publish(twist);
 
-	// Rotate the linear twist 90 deg about the Z axis for Servo in MoveItPro v5.0
-	// const int rotation_angle{-90};
-	// hybrid_multidim_utils::rotateLinearTwist(twist.twist, 'z', rotation_angle);
-
-	// controller_utils::logTwistMsg(twist, node_);
-
+	// Creates empty twist message to send everything to 0
+	geometry_msgs::msg::TwistStamped empty_twist; 
+	empty_twist.header.stamp = node_->now();
+	empty_twist.header.frame_id = params_.twist_pub_frame;
+	
 
 	// Publish the twist message to MoveIt servo topic
-	// Creates empty twist message to send everything to 0
-	// geometry_msgs::msg::TwistStamped empty_twist; 
-	// empty_twist.header.stamp = node_->now();
-	// empty_twist.header.frame_id = params_.twist_pub_frame;
-	
-	std::cout << "twist frame: " << twist.header.frame_id << std::endl;
-
-	twist_pub_->publish(twist);
-
+	twist_pub_->publish(twist.twist);
 
 }
 
 void HybridControllerActionServer::stopMotion() {
 
 	if (timer_) {
-	timer_->cancel();
-	timer_.reset();
+		timer_->cancel();
+		timer_.reset();
 	}
 
 	// Creates empty twist message to send everything to 0
@@ -507,7 +492,8 @@ void HybridControllerActionServer::stopMotion() {
 	twist.header.frame_id = params_.twist_pub_frame;
 
 	// Publish the twist message 
-	twist_pub_->publish(twist);
+	twist_pub_->publish(twist.twist);
+	RCLCPP_INFO(node_->get_logger(), "Stopping motion");
 
 	// Reset subs/pubs and pointers
 	joint_state_sub_.reset();
