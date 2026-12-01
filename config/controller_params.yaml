@@ -13,8 +13,8 @@ force_controller:
   # Use this to apply a wrench through active control of all dimensions
   control_wrench: true # If True, we control the 6D wrench. If false, we control only a 1D target force
   wrench_setpoint: [0.0, 0.0, -10.0, 0.0, 0.0, 0.0] # fx,fy,fz,tx,ty,tz
-  damping_6D: [50.0, 50.0, 50.0, 10.0, 10.0, 10.0] # Ns/m or Nms/rad, changed from 100
-  stiffness_6D: [75.0, 75.0, 75.0, 75.0, 75.0, 75.0] # N/m or Nm/rad, changed from 2000
+  damping_6D: [100.0, 100.0, 100.0, 5.0, 5.0, 5.0] # Ns/m or Nms/rad, changed from 100
+  stiffness_6D: [100.0, 100.0, 100.0, 50.0, 50.0, 50.0] # N/m or Nm/rad, changed from 2000
 
 
   pub_topic: /twist_controller/commands #servo_node or twist streaming
@@ -41,7 +41,7 @@ force_controller:
     # for hybrid force/motion control instead of directly publishing the twist commands.
 
   ## PID gains
-  use_pid: true # Error signal calculated using PID control law. If false, defaults to just P controller.
+  use_pid: false # Error signal calculated using PID control law. If false, defaults to just F_err = F_meas - F_des
   kp: 0.5 # Proportional gain
   ki: 0.00 # Integral gain, adjust to improve the steady-state error.
   kd: 0.00 # Derivative gain, adjust to reduce overshoot and ringing.
@@ -84,5 +84,5 @@ force_controller:
   - EMA
 
 hybrid_controller:
-  publish_time_length: 120
+  publish_time_length: 500
   group_name: "arm"

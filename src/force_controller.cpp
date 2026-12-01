@@ -465,21 +465,24 @@ double ForceController::computePIDControlSignal(const double measured_force, dou
 	feedforward_term = fc_params_.ff_gain * target_force_;
 
 	return control_signal + feedforward_term;
-	}
+}
 
-	std::vector<double> ForceController::computeForceError(
+
+std::vector<double> ForceController::computeForceError(
 		const std::vector<double>& measured_wrench) {
+
 	std::vector<double> force_error(measured_wrench.size(), 0.0);
 
 	for (size_t i = 0; i < measured_wrench.size(); i++) {
 		if (measured_wrench.size() == target_wrench_.size()) {
-		force_error.at(i) = target_wrench_.at(i) - measured_wrench.at(i);
-		} else {
-		force_error.at(i) = target_force_ - measured_wrench.at(i);
+		force_error.at(i) = measured_wrench.at(i) - target_wrench_.at(i);
+	} else {
+		force_error.at(i) = measured_wrench.at(i) - target_force_;
 		}
 	}
 	return force_error;
 }
+
 
 std::vector<double> ForceController::computeAdmittanceLaw(
     const std::vector<double>& measured_wrench) {
@@ -531,8 +534,8 @@ std::vector<double> ForceController::computeAdmittanceLaw(
 		} 
 		else {
 
-			// 1D/6D P case
-			error_signal = fc_params_.kp * computeForceError(measured_wrench).at(i);
+			// Raw force error
+			error_signal = computeForceError(measured_wrench).at(i);
 		}	
 
 		// else (use_adaptive_k_)  
@@ -549,12 +552,12 @@ std::vector<double> ForceController::computeAdmittanceLaw(
 			twist.at(i) = std::copysign(max_twist_, twist.at(i));
 		}
 
-		double max_displacement_ = 0.1; // testing
+		double max_displacement_ = 0.5; // testing
 
 		// Update the displacement
 		displacement_.at(i) += twist.at(i) * delta_time_;
 
-		if (displacement_.at(i) > max_displacement_) {
+		if (abs(displacement_.at(i)) > max_displacement_) {
 			displacement_.at(i) = std::clamp(displacement_.at(i), -max_displacement_, max_displacement_);
 			std::cout << "Capping spring displacement!" << std::endl;
 		}
