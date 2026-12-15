@@ -25,8 +25,11 @@ force_controller:
   ff_gain: 0.0 # Feedforward gain. Set to 0.0 to disable the feedforward term. To add this term, find gain values that  
     # balance the trade-off between achieving   a fast and responsive force response with minimal overshoot or oscillations.
   add_restoring_force_term: true # Add a restorative "kx" term to the control law
-  contact_task: false # Admittance control law designed for long contact tasks with a non-zero force setpoint 
   anti_windup_error_threshold: 10.0 # N, error threshold for anti-windup
+
+  # Force controller mode
+  # Options are: free_space, contact_task, adaptive_stiffness 
+  fc_mode: adaptive_stiffness
 
 
   ft_sensor_frame: robotiq_ft_frame_id  # "end_effector_link" # Reference link for the force sensor

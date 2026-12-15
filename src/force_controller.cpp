@@ -515,6 +515,36 @@ std::vector<double> ForceController::computeAdmittanceLaw(
 		delta_time_ = TIME_STEP;
 	}  
 
+
+	// Adaptive stiffness demo from LANL
+	if (fc_params_.fc_mode == "adaptive_stiffness")  
+	{
+		// Finding contact boundary
+		if (measured_wrench.at(2) > 0.5) {
+			x_e_ = ...
+		}
+
+  		// Target force not reached yet
+		if (measured_wrench.at(2) < 0.9 * target_wrench_.at(2)) {
+			twist.at(2) == 0.001; // 1mm / s approach in Z only
+
+		} else {
+			F_err = computeForceError(measured_wrench).at(2);
+
+			if (abs(measured_wrench.at(2)) > 1e-4) {
+				twist.at(2) = F_err + stiffness_.at(2) * (x_e-x) * 
+					(1-(target_wrench_.at(2)/measured_wrench.at(2)));
+
+			} else {
+				twist.at(2) = F_err + stiffness_.at(2) * (x_e-x);
+			}
+		}
+
+
+
+
+	} else {
+
 	// Compute the twist
 	for (size_t i = 0; i < measured_wrench.size(); i++) {
 		double error_signal{0.0};
@@ -538,11 +568,6 @@ std::vector<double> ForceController::computeAdmittanceLaw(
 			error_signal = computeForceError(measured_wrench).at(i);
 		}	
 
-		// else (use_adaptive_k_)  
-		// {
-		//   /* code */
-		// }
-
 		// Admittance law (spring-damper)
 		twist.at(i) = (error_signal - (stiffness_.at(i) * displacement_.at(i))) /
 					damping_.at(i);
@@ -564,7 +589,7 @@ std::vector<double> ForceController::computeAdmittanceLaw(
 
 		// Reset condition for long contact task displacement: small twist, small error signal, or
 		// error signal sign change
-		if (fc_params_.contact_task) {
+		if (fc_params_.fc_mode == "contact_task") {
 			if (fabs(twist.at(i)) < 1e-4 || fabs(error_signal) < 1e-4 ||
 				(prev_error_signal_.at(i) * error_signal < 0)) {
 
@@ -576,6 +601,7 @@ std::vector<double> ForceController::computeAdmittanceLaw(
 		// Update previous error signal
 		prev_error_signal_.at(i) = error_signal;
 
+	}
 	}
 
 	return twist;

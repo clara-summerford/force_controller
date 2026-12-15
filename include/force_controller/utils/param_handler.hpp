@@ -63,7 +63,7 @@ std::string
     /*Behavior input port params: */ ft_sensor_frame,
     gravity_frame, twist_pub_frame, dimension_str, pub_topic,
     /*Controller config file params: */ target_wrench_sub_topic,
-    target_force_sub_topic, wrench_sub_topic;
+    target_force_sub_topic, wrench_sub_topic, fc_mode;
 
 std::vector<double>
     /*Behavior input port params: */ damping_1D, stiffness_1D, ee_com,
@@ -72,7 +72,7 @@ std::vector<double>
 
 bool /*Behavior input port param: */ get_controller_twist,
     /*Controller config file params: */ has_ft_sensor, control_wrench,
-    compensate_for_ee_weight, add_restoring_force_term, use_pid, contact_task;
+    compensate_for_ee_weight, add_restoring_force_term, use_pid;
 
 filter_utils::FilterWrenchParams filter_params;
 };

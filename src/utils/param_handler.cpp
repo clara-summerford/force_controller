@@ -49,9 +49,9 @@ ForceControllerParams getControllerParams() {
 	param.ff_gain = force_controller_params["ff_gain"].as<double>();
 
 	param.anti_windup_error_threshold = force_controller_params["anti_windup_error_threshold"].as<double>();
-	param.contact_task = force_controller_params["contact_task"].as<bool>();
 	param.add_restoring_force_term = force_controller_params["add_restoring_force_term"].as<bool>();
 
+	param.fc_mode = force_controller_params["fc_mode"].as<std::string>();
 	param.use_pid = force_controller_params["use_pid"].as<bool>();
 
 	param.kp = force_controller_params["kp"].as<double>();
